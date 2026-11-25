@@ -1,6 +1,9 @@
 package tn.esprit.autoloc.domain;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,14 +20,23 @@ public class Employe {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idEmploye;
-    private String post;
 
+    @NotBlank(message = "Le poste est obligatoire")
+    @Size(max = 50, message = "Le poste ne doit pas dépasser 50 caractères")
+    @Column(nullable = false, length = 50)
+    private String poste;
+
+    @NotBlank(message = "Le nom est obligatoire")
+    @Size(max = 50, message = "Le nom ne doit pas dépasser 50 caractères")
     @Column(nullable = false, length = 50)
     private String nom;
 
+    @NotBlank(message = "Le prénom est obligatoire")
+    @Size(max = 50, message = "Le prénom ne doit pas dépasser 50 caractères")
     @Column(nullable = false, length = 50)
     private String prenom;
 
+    @NotNull(message = "Le rôle est obligatoire")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RoleEmploye role;
@@ -32,20 +44,11 @@ public class Employe {
     @ManyToOne(fetch = FetchType.LAZY)
     private Agence agence;
 
-    public String getPoste() {
-        return post;
-    }
-
     public Long getId() {
         return idEmploye;
     }
+
     public void setId(Long idEmploye) {
-        this.idEmploye=idEmploye;
+        this.idEmploye = idEmploye;
     }
-
-    public void setPoste(String poste) {
-        this.post = poste;
-    }
-
-
 }

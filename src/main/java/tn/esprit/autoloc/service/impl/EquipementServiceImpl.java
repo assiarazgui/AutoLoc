@@ -1,11 +1,13 @@
-package tn.esprit.autoloc.service;
+package tn.esprit.autoloc.service.impl;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IEquipementRepository;
+import tn.esprit.autoloc.service.IEquipementService;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +20,7 @@ public class EquipementServiceImpl implements IEquipementService {
         if (equipement.getId() != null) {
             throw new IllegalArgumentException("Un nouvel équipement ne doit pas avoir d'identifiant");
         }
+        valider(equipement);
         return equipementRepository.save(equipement);
     }
 
@@ -33,9 +36,11 @@ public class EquipementServiceImpl implements IEquipementService {
     }
 
     @Override
+    @Transactional
     public Equipement update(Long id, Equipement equipement) {
         Equipement existant = findById(id);
-        // Mettez à jour les attributs de l'équipement ici selon vos champs (ex: existant.setLibelle(...))
+        valider(equipement);
+        existant.setLibelle(equipement.getLibelle());
         return equipementRepository.save(existant);
     }
 
@@ -45,5 +50,11 @@ public class EquipementServiceImpl implements IEquipementService {
             throw new ResourceNotFoundException("Equipement", id);
         }
         equipementRepository.deleteById(id);
+    }
+
+    private void valider(Equipement equipement) {
+        if (equipement.getLibelle() == null || equipement.getLibelle().trim().isEmpty()) {
+            throw new IllegalArgumentException("Le libellé de l'équipement est obligatoire");
+        }
     }
 }

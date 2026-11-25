@@ -1,11 +1,13 @@
-package tn.esprit.autoloc.service;
+package tn.esprit.autoloc.service.impl;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IEmployeRepository;
+import tn.esprit.autoloc.service.IEmployeService;
 
 @Service
 @RequiredArgsConstructor
@@ -18,10 +20,7 @@ public class EmployeServiceImpl implements IEmployeService {
         if (employe.getId() != null) {
             throw new IllegalArgumentException("Un nouvel employé ne doit pas avoir d'identifiant");
         }
-        if (employe.getNom() == null || employe.getNom().trim().isEmpty() ||
-                employe.getPoste() == null || employe.getPoste().trim().isEmpty()) {
-            throw new IllegalArgumentException("Le nom et le poste de l'employé sont obligatoires");
-        }
+        valider(employe);
         return employeRepository.save(employe);
     }
 
@@ -37,15 +36,17 @@ public class EmployeServiceImpl implements IEmployeService {
     }
 
     @Override
+    @Transactional
     public Employe update(Long id, Employe employe) {
         Employe existant = findById(id);
-        if (employe.getNom() == null || employe.getNom().trim().isEmpty() ||
-                employe.getPoste() == null || employe.getPoste().trim().isEmpty()) {
-            throw new IllegalArgumentException("Le nom et le poste de l'employé sont obligatoires");
-        }
+        valider(employe);
         existant.setNom(employe.getNom());
+        existant.setPrenom(employe.getPrenom());
         existant.setPoste(employe.getPoste());
-        // Mettez à jour les autres attributs modifiables si nécessaire
+        existant.setRole(employe.getRole());
+        if (employe.getAgence() != null) {
+            existant.setAgence(employe.getAgence());
+        }
         return employeRepository.save(existant);
     }
 
@@ -55,5 +56,15 @@ public class EmployeServiceImpl implements IEmployeService {
             throw new ResourceNotFoundException("Employe", id);
         }
         employeRepository.deleteById(id);
+    }
+
+    private void valider(Employe employe) {
+        if (estVide(employe.getNom()) || estVide(employe.getPoste())) {
+            throw new IllegalArgumentException("Le nom et le poste de l'employé sont obligatoires");
+        }
+    }
+
+    private boolean estVide(String valeur) {
+        return valeur == null || valeur.trim().isEmpty();
     }
 }

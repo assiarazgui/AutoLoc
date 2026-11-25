@@ -1,11 +1,13 @@
-package tn.esprit.autoloc.service;
+package tn.esprit.autoloc.service.impl;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IReservationRepository;
+import tn.esprit.autoloc.service.IReservationService;
 
 @Service
 @RequiredArgsConstructor
@@ -18,7 +20,7 @@ public class ReservationServiceImpl implements IReservationService {
         if (reservation.getId() != null) {
             throw new IllegalArgumentException("Une nouvelle réservation ne doit pas avoir d'identifiant");
         }
-        // Vous pouvez ajouter ici des règles métier (ex: vérifier que la date de fin est postérieure à la date de début)
+        valider(reservation);
         return reservationRepository.save(reservation);
     }
 
@@ -34,13 +36,20 @@ public class ReservationServiceImpl implements IReservationService {
     }
 
     @Override
+    @Transactional
     public Reservation update(Long id, Reservation reservation) {
         Reservation existant = findById(id);
+        valider(reservation);
 
-        // Mettez à jour les attributs modifiables selon vos champs (ex: dates, statut, client, vehicule...)
         existant.setDateDebut(reservation.getDateDebut());
         existant.setDateFin(reservation.getDateFin());
         existant.setStatut(reservation.getStatut());
+        if (reservation.getClient() != null) {
+            existant.setClient(reservation.getClient());
+        }
+        if (reservation.getVehicule() != null) {
+            existant.setVehicule(reservation.getVehicule());
+        }
 
         return reservationRepository.save(existant);
     }
@@ -51,5 +60,12 @@ public class ReservationServiceImpl implements IReservationService {
             throw new ResourceNotFoundException("Reservation", id);
         }
         reservationRepository.deleteById(id);
+    }
+
+    private void valider(Reservation reservation) {
+        if (reservation.getDateFin() != null && reservation.getDateDebut() != null
+                && reservation.getDateFin().isBefore(reservation.getDateDebut())) {
+            throw new IllegalArgumentException("La date de fin ne peut pas précéder la date de début");
+        }
     }
 }

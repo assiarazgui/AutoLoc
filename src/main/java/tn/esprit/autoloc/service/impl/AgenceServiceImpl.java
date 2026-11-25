@@ -3,6 +3,7 @@ package tn.esprit.autoloc.service.impl;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
@@ -37,13 +38,16 @@ public class AgenceServiceImpl implements IAgenceService {
     }
 
     @Override
+    @Transactional
     public Agence update(Long id, Agence agence) {
         Agence existant = findById(id);
         if (agence.getNom() == null || agence.getNom().trim().isEmpty()) {
             throw new IllegalArgumentException("Le nom de l'agence est obligatoire");
         }
         existant.setNom(agence.getNom());
-        // Mettez à jour les autres attributs modifiables de l'agence ici si nécessaire
+        existant.setVille(agence.getVille());
+        existant.setAdresse(agence.getAdresse());
+        existant.setTelephone(agence.getTelephone());
         return agenceRepository.save(existant);
     }
 

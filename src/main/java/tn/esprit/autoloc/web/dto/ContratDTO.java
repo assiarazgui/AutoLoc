@@ -23,4 +23,5 @@ public class ContratDTO {
 
     @NotNull(message = "La validation du contrat est obligatoire")
     private Boolean valide;
+    private Long idReservation;
 }

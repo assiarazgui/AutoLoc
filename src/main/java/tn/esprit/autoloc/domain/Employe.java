@@ -21,22 +21,17 @@ public class Employe {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idEmploye;
 
-    @NotBlank(message = "Le poste est obligatoire")
-    @Size(max = 50, message = "Le poste ne doit pas dépasser 50 caractères")
-    @Column(nullable = false, length = 50)
-    private String poste;
 
-    @NotBlank(message = "Le nom est obligatoire")
-    @Size(max = 50, message = "Le nom ne doit pas dépasser 50 caractères")
+
+
     @Column(nullable = false, length = 50)
     private String nom;
 
-    @NotBlank(message = "Le prénom est obligatoire")
-    @Size(max = 50, message = "Le prénom ne doit pas dépasser 50 caractères")
+
     @Column(nullable = false, length = 50)
     private String prenom;
 
-    @NotNull(message = "Le rôle est obligatoire")
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RoleEmploye role;

@@ -30,4 +30,11 @@ public class ReservationDTO {
         return dateDebut == null || dateFin == null
                 || dateFin.isAfter(dateDebut);
     }
+    @NotNull(message = "L'identifiant du client est obligatoire")
+    @Positive(message = "L'identifiant du client doit être positif")
+    private Long idClient;
+
+    @NotNull(message = "L'identifiant du véhicule est obligatoire")
+    @Positive(message = "L'identifiant du véhicule doit être positif")
+    private Long idVehicule;
 }

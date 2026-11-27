@@ -1,68 +1,105 @@
 package tn.esprit.autoloc.service.impl;
-
-import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Contrat;
+import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.IMapper;
 import tn.esprit.autoloc.repository.IContratRepository;
+import tn.esprit.autoloc.repository.IReservationRepository;
 import tn.esprit.autoloc.service.IContratService;
+import tn.esprit.autoloc.web.dto.ContratDTO;
 
 @Service
 @RequiredArgsConstructor
 public class ContratServiceImpl implements IContratService {
 
     private final IContratRepository contratRepository;
+    private final IReservationRepository reservationRepository;
+    private final IMapper contratMapper;
 
+    //ajouter un contrat
     @Override
-    @Transactional
-    public Contrat create(Contrat contrat) {
-        if (contrat.getIdContrat() != null) {
-            throw new IllegalArgumentException("Un nouveau contrat ne doit pas avoir d'identifiant");
+    public ContratDTO create(ContratDTO dto) {
+
+        if (dto.getIdContrat() != null) {
+            throw new IllegalArgumentException(
+                    "Nouveau contrat : l'identifiant doit être null");
         }
-        verifierMontant(contrat);
-        contrat.getPaiements().forEach(paiement -> paiement.setContrat(contrat));
-        return contratRepository.save(contrat);
-    }
 
-    @Override
-    public Contrat findById(Long id) {
-        return contratRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Contrat", id));
-    }
+        // Conversion DTO vers Entity
+        Contrat contrat = contratMapper.toEntity(dto);
 
-    @Override
-    public List<Contrat> findAll() {
-        return contratRepository.findAll();
-    }
+        // Récupération et affectation de la réservation
+        if (dto.getIdReservation() != null) {
+            Reservation reservation = reservationRepository.findById(dto.getIdReservation())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Reservation", dto.getIdReservation()));
 
-    @Override
-    @Transactional
-    public Contrat update(Long id, Contrat contrat) {
-        Contrat existant = findById(id);
-        verifierMontant(contrat);
-        existant.setDateSignature(contrat.getDateSignature());
-        existant.setMontantTotal(contrat.getMontantTotal());
-        existant.setValide(contrat.getValide());
-        if (contrat.getReservation() != null) {
-            existant.setReservation(contrat.getReservation());
+            contrat.setReservation(reservation);
         }
-        return contratRepository.save(existant);
+
+        // Enregistrement
+        Contrat saved = contratRepository.save(contrat);
+
+        return contratMapper.toDto(saved);
+    }
+
+    @Override
+    public ContratDTO findById(Long id) {
+
+        Contrat contrat = contratRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Contrat", id));
+
+        return contratMapper.toDto(contrat);
+    }
+
+    @Override
+    public List<ContratDTO> findAll() {
+
+        return contratRepository.findAll()
+                .stream()
+                .map(contratMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public ContratDTO update(Long id, ContratDTO dto) {
+
+        Contrat existant = contratRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Contrat", id));
+        existant.setDateSignature(dto.getDateSignature());
+        existant.setMontantTotal(dto.getMontantTotal());
+        existant.setValide(dto.getValide());
+        // Modification de la réservation si un nouvel ID est fourni
+        if (dto.getIdReservation() != null) {
+            Reservation reservation = reservationRepository.findById(dto.getIdReservation()).orElseThrow(() -> new ResourceNotFoundException("Reservation", dto.getIdReservation()));
+
+            existant.setReservation(reservation);
+        }
+
+        Contrat updated = contratRepository.save(existant);
+
+        return contratMapper.toDto(updated);
     }
 
     @Override
     public void deleteById(Long id) {
+
         if (!contratRepository.existsById(id)) {
             throw new ResourceNotFoundException("Contrat", id);
         }
+
         contratRepository.deleteById(id);
     }
 
-    private void verifierMontant(Contrat contrat) {
-        if (contrat.getMontantTotal() != null && contrat.getMontantTotal().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Le montant total ne peut pas être négatif");
-        }
+    // Afficher les contrats à partir de l'ID du véhicule
+    @Override
+    public List<ContratDTO> findContratByIdVehicule(Long id) {
+
+        return contratRepository.findByReservationVehiculeIdVehicule(id).stream().map(contratMapper::toDto).toList();
     }
+
 }
+
